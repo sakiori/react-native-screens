@@ -107,10 +107,13 @@ defect a downstream change fixes, the update takes upstream's fix and drops the
 downstream code.
 
 An update takes the newest of T3 Code's `t3-v5.0.0-t3.N` release tags on the
-followed branch, `t3/main`, which holds them all, and not the branch's tip,
-which may run ahead of a release. When T3 Code tags its releases on a branch
-`t3/main` does not contain, change `branch` in `.git-intake.toml` on its own
-merge request; `git intake branches` lists the upstream's branches.
+followed branch, and not the branch's tip, which may run ahead of a release.
+The fork follows `t3/main-pre-beta2`, the line up to `t3-v5.0.0-t3.61`, since
+T3 Code rebuilt `t3/main` on a newer upstream base and its mobile app still
+installs the releases of the earlier line. When T3 Code tags the releases its
+app installs on a branch the followed one does not contain, change `branch` in
+`.git-intake.toml` on its own merge request; `git intake branches` lists the
+upstream's branches.
 
 The checks run the JavaScript steps of upstream's `.github/workflows/lint.yml`
 and the tarball build. When an update changes those steps, the Node version
