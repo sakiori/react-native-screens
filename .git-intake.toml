@@ -14,8 +14,7 @@ checks = [
 [[upstream]]
 name = "react-native-screens"
 url = "https://github.com/pingdotgg/react-native-screens.git"
-# The line up to t3-v5.0.0-t3.61; T3 Code rebuilt t3/main on a newer upstream base (CUSTOM.md).
-branch = "t3/main-pre-beta2"
+branch = "t3/main"
 mode = "follow"
 # An update takes the newest of T3 Code's release tags, the commits its 5.0.0-t3.N tarballs are
 # built from.
