@@ -59,7 +59,18 @@ export const ScreenStackHeaderConfig = React.forwardRef<
     headerRightBarButtonItems,
     headerCenterBarButtonItems,
     headerToolbarItems,
+    titleLetterSpacing,
+    largeTitleLetterSpacing,
+    backTitleLetterSpacing,
   } = props;
+
+  // Undefined keys are dropped on the way to native, so an omitted spacing
+  // stays distinct from 0.
+  const letterSpacing = {
+    title: titleLetterSpacing,
+    largeTitle: largeTitleLetterSpacing,
+    backTitle: backTitleLetterSpacing,
+  };
 
   const preparedHeaderLeftBarButtonItems =
     headerLeftBarButtonItems && isHeaderBarButtonsAvailableForCurrentPlatform
@@ -95,10 +106,7 @@ export const ScreenStackHeaderConfig = React.forwardRef<
           ...(preparedHeaderToolbarItems ?? []),
         ];
         const pressedItem = allItems.find(
-          item =>
-            item &&
-            'buttonId' in item &&
-            item.buttonId === buttonId,
+          item => item && 'buttonId' in item && item.buttonId === buttonId,
         );
         if (
           pressedItem &&
@@ -177,7 +185,9 @@ export const ScreenStackHeaderConfig = React.forwardRef<
               Boolean,
             );
             for (const toolbarMenu of toolbarMenus) {
-              const action = toolbarMenu ? findInMenu(toolbarMenu, event.nativeEvent.menuId) : undefined;
+              const action = toolbarMenu
+                ? findInMenu(toolbarMenu, event.nativeEvent.menuId)
+                : undefined;
               if (action) {
                 action.onPress();
                 return;
@@ -192,6 +202,7 @@ export const ScreenStackHeaderConfig = React.forwardRef<
     <ScreenStackHeaderConfigNativeComponent
       {...props}
       userInterfaceStyle={props.experimental_userInterfaceStyle}
+      letterSpacing={letterSpacing}
       headerLeftBarButtonItems={preparedHeaderLeftBarButtonItems}
       headerRightBarButtonItems={preparedHeaderRightBarButtonItems}
       headerCenterBarButtonItems={preparedHeaderCenterBarButtonItems}

@@ -1,85 +1,78 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
+import warnOnce from 'warn-once';
 import SplitScreenNativeComponent from '../../fabric/split/SplitScreenNativeComponent';
-import { SplitScreenProps, SplitStackProps } from './SplitScreen.types';
+import SplitColumnMarkerContext from './SplitColumnMarkerContext';
+import type {
+  SplitColumnProps,
+  SplitInspectorProps,
+} from './SplitScreen.types';
 
 /**
- * Index of the column assigned by `Split.Host` to each `Split.Column`; read by the screens of the column.
+ * Reads `disableStackIntegration` once, when the column is mounted, and tells
+ * a `Stack.Host` rendered as its child whether to integrate with it.
  */
-export const SplitColumnIndexContext = React.createContext<number>(-1);
+function useStackIntegration(
+  disableStackIntegration: boolean,
+  componentName: string,
+) {
+  const [isStackIntegrationDisabled] = React.useState(disableStackIntegration);
 
-/**
- * EXPERIMENTAL API, MIGHT CHANGE W/O ANY NOTICE
- *
- * A screen in the navigation stack of a column.
- */
-function Screen(props: SplitScreenProps) {
-  const column = React.useContext(SplitColumnIndexContext);
+  React.useEffect(() => {
+    warnOnce(
+      disableStackIntegration !== isStackIntegrationDisabled,
+      `[RNScreens] \`disableStackIntegration\` of ${componentName} cannot be changed after the column is mounted. The change is ignored.`,
+    );
+  }, [disableStackIntegration, isStackIntegrationDisabled, componentName]);
+
+  return !isStackIntegrationDisabled;
+}
+
+function Column(props: SplitColumnProps) {
+  const { children, disableStackIntegration = false, ...restProps } = props;
+
+  // The integration with a stack is configured once, when the column is
+  // mounted. `Stack.Host` and `Stack.Screen` read it from the context.
+  const integratesStack = useStackIntegration(
+    disableStackIntegration,
+    'Split.Column',
+  );
+
   return (
     <SplitScreenNativeComponent
       columnType="column"
-      column={column}
-      {...props}
+      {...restProps}
       style={StyleSheet.absoluteFill}>
-      {props.children}
+      <SplitColumnMarkerContext.Provider value={integratesStack}>
+        {children}
+      </SplitColumnMarkerContext.Provider>
     </SplitScreenNativeComponent>
   );
 }
 
-/**
- * EXPERIMENTAL API, MIGHT CHANGE W/O ANY NOTICE
- *
- * The navigation stack of a column. It has no native counterpart: its screens are mounted directly in the host and
- * routed to the column by index.
- */
-function Stack(props: SplitStackProps) {
-  return <>{props.children}</>;
-}
+function Inspector(props: SplitInspectorProps) {
+  const { children, disableStackIntegration = false, ...restProps } = props;
 
-/**
- * EXPERIMENTAL API, MIGHT CHANGE W/O ANY NOTICE
- *
- * A column. With a `Split.Stack` child it is a JS-only grouping of the stack's screens and must not have other
- * children; otherwise the column itself is a single screen.
- */
-function Column(props: SplitScreenProps) {
-  const children = React.Children.toArray(props.children);
-  const hasStack = children.some(
-    child => React.isValidElement(child) && child.type === Stack,
+  const integratesStack = useStackIntegration(
+    disableStackIntegration,
+    'Split.Inspector',
   );
-  if (hasStack) {
-    if (children.length > 1) {
-      console.error(
-        '[RNScreens] Split.Column with a Split.Stack child must not have other children',
-      );
-    }
-    return <>{props.children}</>;
-  }
-  return <Screen {...props} />;
-}
 
-/**
- * EXPERIMENTAL API, MIGHT CHANGE W/O ANY NOTICE
- */
-function Inspector(props: SplitScreenProps) {
   return (
     <SplitScreenNativeComponent
       columnType="inspector"
-      {...props}
+      {...restProps}
       style={StyleSheet.absoluteFill}>
-      {props.children}
+      <SplitColumnMarkerContext.Provider value={integratesStack}>
+        {children}
+      </SplitColumnMarkerContext.Provider>
     </SplitScreenNativeComponent>
   );
 }
 
-/**
- * EXPERIMENTAL API, MIGHT CHANGE W/O ANY NOTICE
- */
 // TODO: refactor to drop `Screen` suffix as the API name is really long at the moment
 const SplitScreen = {
   Column,
-  Stack,
-  Screen,
   Inspector,
 };
 

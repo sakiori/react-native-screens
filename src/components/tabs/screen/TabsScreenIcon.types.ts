@@ -1,117 +1,166 @@
 import type {
   PlatformIconAndroidDrawableResource,
+  PlatformIconImageRenderingModeIOS,
   PlatformIconIOSSfSymbol,
-  PlatformIconIOSTemplate,
-  PlatformIconIOSXcasset,
   PlatformIconShared,
+  PlatformIconSymbolRenderingModeIOS,
+  PlatformIconTintingAndroid,
 } from '../../shared/types';
 
 /**
- * How the tab bar renders an `imageSource` icon on iOS. The names follow
+ * How the tab bar renders an `'imageSource'` icon on iOS. The names follow
  * `UIImage.RenderingMode`.
  *
- * - `default` - the tab bar's default for images, also used when
- *   `renderingMode` is unset: the image keeps its own colors, as with
- *   `original`. This is not UIKit's automatic mode, in which the tab bar would
- *   draw the image as a template image.
- * - `template` - the image is used as a template image: its shape is drawn in
- *   the state-dependent item icon color (`tabBarItemIconColor`,
- *   `tabBarTintColor`).
- * - `original` - the image keeps its own colors and ignores the item icon color.
+ * @remarks
+ * The following values are supported:
+ * - `'default'` — the system behavior (UIKit's automatic mode), also used
+ *   when {@link TabsScreenIconImageSourceIOS.renderingMode | renderingMode} is
+ *   unset: the tab bar decides how to draw the image.
+ * - `'template'` — the image is used as a template image: its shape is drawn
+ *   in the state-dependent item icon color
+ *   ({@link TabsScreenItemStateAppearanceIOS.tabBarItemIconColor | tabBarItemIconColor},
+ *   {@link TabsHostPropsIOS.tabBarTintColor | tabBarTintColor}).
+ * - `'original'` — the image keeps its own colors and ignores the item icon
+ *   color.
  */
-export type TabsScreenIconImageRenderingModeIOS =
-  | 'default'
-  | 'template'
-  | 'original';
+export type TabsPlatformIconImageRenderingModeIOS =
+  PlatformIconImageRenderingModeIOS;
 
 /**
- * How the tab bar renders an `sfSymbol` icon on iOS. The names follow the
+ * How the tab bar renders an `'sfSymbol'` icon on iOS. The names follow the
  * SF Symbols rendering modes.
  *
- * - `default` - the system behavior (UIKit's automatic mode), also used when
- *   `renderingMode` is unset: system symbols are rendered in a single color,
- *   the state-dependent item icon color; for custom symbols the rendering mode
- *   set in the asset catalog may change it.
- * - `monochrome` - the symbol is rendered in a single color: the
- *   state-dependent item icon color (`tabBarItemIconColor`, `tabBarTintColor`).
- * - `original` - the symbol keeps its own colors (Apple's "multicolor"
+ * @remarks
+ * The following values are supported:
+ * - `'default'` — the system behavior (UIKit's automatic mode), also used
+ *   when {@link TabsScreenIconSfSymbolIOS.renderingMode | renderingMode} is
+ *   unset: system symbols are rendered in a single color, the state-dependent
+ *   item icon color; for custom symbols the rendering mode set in the asset
+ *   catalog may change it.
+ * - `'monochrome'` — the symbol is rendered in a single color: the
+ *   state-dependent item icon color
+ *   ({@link TabsScreenItemStateAppearanceIOS.tabBarItemIconColor | tabBarItemIconColor},
+ *   {@link TabsHostPropsIOS.tabBarTintColor | tabBarTintColor}).
+ * - `'original'` — the symbol keeps its own colors (Apple's "multicolor"
  *   rendering) and ignores the item icon color. A symbol without color layers
  *   is drawn as authored.
  */
-export type TabsScreenIconSymbolRenderingModeIOS =
-  | 'default'
-  | 'monochrome'
-  | 'original';
-
-type WithImageRenderingMode<Icon> = Icon & {
-  /**
-   * @summary How the tab bar renders this image. See
-   * `TabsScreenIconImageRenderingModeIOS`.
-   *
-   * Defaults to `default`, which keeps the image's own colors.
-   *
-   * `icon` and `selectedIcon` may use different values.
-   */
-  renderingMode?: TabsScreenIconImageRenderingModeIOS | undefined;
-};
-
-type WithSymbolRenderingMode<Icon> = Icon & {
-  /**
-   * @summary How the tab bar renders this symbol. See
-   * `TabsScreenIconSymbolRenderingModeIOS`.
-   *
-   * Defaults to `default`, the system behavior. Set `renderingMode`
-   * explicitly to be independent of it.
-   *
-   * `icon` and `selectedIcon` may use different values.
-   */
-  renderingMode?: TabsScreenIconSymbolRenderingModeIOS | undefined;
-};
+export type TabsPlatformIconSymbolRenderingModeIOS =
+  PlatformIconSymbolRenderingModeIOS;
 
 /**
- * How the tab bar tints an `imageSource` or `drawableResource` icon on Android.
+ * Tab bar item icon on iOS, loaded from an image source.
+ */
+export interface TabsScreenIconImageSourceIOS extends PlatformIconShared {
+  /**
+   * How the tab bar renders this image.
+   *
+   * @remarks
+   * {@link TabsScreenPropsIOS.icon | icon} and
+   * {@link TabsScreenPropsIOS.selectedIcon | selectedIcon} may use different
+   * values.
+   *
+   * @defaultValue `'default'`
+   * @platform ios
+   */
+  renderingMode?: TabsPlatformIconImageRenderingModeIOS | undefined;
+}
+
+/**
+ * Tab bar item icon on iOS, from the SF Symbols set.
+ */
+export interface TabsScreenIconSfSymbolIOS extends PlatformIconIOSSfSymbol {
+  /**
+   * How the tab bar renders this symbol.
+   *
+   * @remarks
+   * {@link TabsScreenPropsIOS.icon | icon} and
+   * {@link TabsScreenPropsIOS.selectedIcon | selectedIcon} may use different
+   * values.
+   *
+   * @tip
+   * Set `renderingMode` explicitly to be independent of the system behavior.
+   *
+   * @defaultValue `'default'`
+   * @platform ios
+   */
+  renderingMode?: TabsPlatformIconSymbolRenderingModeIOS | undefined;
+}
+
+/**
+ * How the tab bar tints an `'imageSource'` or `'drawableResource'` icon on
+ * Android.
  *
- * - `default` - the tab bar's default, also used when `tinting` is unset: the
- *   icon is tinted, as with `tinted`.
- * - `tinted` - the icon is drawn in the state-dependent item icon color
- *   (`tabBarItemIconColor`).
- * - `original` - the icon keeps its own colors and ignores the item icon color,
- *   e.g. a multicolor VectorDrawable.
+ * @remarks
+ * The following values are supported:
+ * - `'default'` — the tab bar's default, also used when `tinting` is unset:
+ *   the icon is tinted, as with `'tinted'`.
+ * - `'tinted'` — the icon is drawn in the state-dependent item icon color
+ *   ({@link TabsScreenItemStateAppearanceAndroid.tabBarItemIconColor | tabBarItemIconColor}).
+ * - `'original'` — the icon keeps its own colors and ignores the item icon
+ *   color, e.g. a multicolor VectorDrawable.
  */
-export type TabsScreenIconTintingAndroid = 'default' | 'tinted' | 'original';
+export type TabsPlatformIconTintingAndroid = PlatformIconTintingAndroid;
 
-type WithTinting<Icon> = Icon & {
+/**
+ * Tab bar item icon on Android, loaded from a drawable resource.
+ */
+export interface TabsScreenIconDrawableResourceAndroid
+  extends PlatformIconAndroidDrawableResource {
   /**
-   * @summary How the tab bar tints this icon. See
-   * `TabsScreenIconTintingAndroid`.
+   * How the tab bar tints this icon.
    *
-   * Defaults to `default`, which tints the icon.
+   * @remarks
+   * {@link TabsScreenPropsAndroid.icon | icon} and
+   * {@link TabsScreenPropsAndroid.selectedIcon | selectedIcon} may use
+   * different values.
    *
-   * `icon` and `selectedIcon` may use different values.
+   * @defaultValue `'default'`
+   * @platform android
    */
-  tinting?: TabsScreenIconTintingAndroid | undefined;
-};
+  tinting?: TabsPlatformIconTintingAndroid | undefined;
+}
 
 /**
- * @deprecated Use `{ type: 'imageSource', imageSource, renderingMode: 'template' }` instead.
+ * Tab bar item icon on Android, loaded from an image source.
  */
-export type TabsScreenIconTemplateIOS = PlatformIconIOSTemplate;
+export interface TabsScreenIconImageSourceAndroid extends PlatformIconShared {
+  /**
+   * How the tab bar tints this icon.
+   *
+   * @remarks
+   * {@link TabsScreenPropsAndroid.icon | icon} and
+   * {@link TabsScreenPropsAndroid.selectedIcon | selectedIcon} may use
+   * different values.
+   *
+   * @defaultValue `'default'`
+   * @platform android
+   */
+  tinting?: TabsPlatformIconTintingAndroid | undefined;
+}
 
 /**
- * @deprecated Use `{ type: 'sfSymbol', name }` for custom symbols from the asset
- * catalog, or `{ type: 'imageSource', imageSource: { uri: 'name' } }` for asset
- * catalog images (append `.png` to names containing a dot). `imageSource` keeps
- * the image's own colors by default, so for an asset whose "Render As" is not
- * `Original Image`, add `renderingMode: 'template'`.
+ * Icon of a tab bar item on iOS.
+ *
+ * @remarks
+ * The `type` field selects the kind of the icon. The following kinds are
+ * supported:
+ * - {@link TabsScreenIconSfSymbolIOS} — an SF Symbol.
+ * - {@link TabsScreenIconImageSourceIOS} — an image source.
  */
-export type TabsScreenIconXcassetIOS = PlatformIconIOSXcasset;
-
 export type TabsScreenIconIOS =
-  | WithSymbolRenderingMode<PlatformIconIOSSfSymbol>
-  | TabsScreenIconXcassetIOS
-  | TabsScreenIconTemplateIOS
-  | WithImageRenderingMode<PlatformIconShared>;
+  | TabsScreenIconSfSymbolIOS
+  | TabsScreenIconImageSourceIOS;
 
+/**
+ * Icon of a tab bar item on Android.
+ *
+ * @remarks
+ * The `type` field selects the kind of the icon. The following kinds are
+ * supported:
+ * - {@link TabsScreenIconDrawableResourceAndroid} — a drawable resource.
+ * - {@link TabsScreenIconImageSourceAndroid} — an image source.
+ */
 export type TabsScreenIconAndroid =
-  | WithTinting<PlatformIconAndroidDrawableResource>
-  | WithTinting<PlatformIconShared>;
+  | TabsScreenIconDrawableResourceAndroid
+  | TabsScreenIconImageSourceAndroid;

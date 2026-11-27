@@ -108,6 +108,11 @@ check-android-layers:
   script:
     - yarn check-android-layers
 
+check-ios-layers:
+  extends: .check
+  script:
+    - yarn check-ios-layers
+
 # The tarball T3 Code installs, built as CUSTOM.md describes. The packaging script checks that the
 # upstream base it records is in the history, so the job takes all of it.
 pack:

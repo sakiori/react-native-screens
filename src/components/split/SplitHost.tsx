@@ -8,9 +8,10 @@ import type {
   SplitHostProps,
   SplitBehavior,
 } from './SplitHost.types';
-import SplitScreen, { SplitColumnIndexContext } from './SplitScreen';
+import SplitScreen from './SplitScreen';
 
 type NativeRef = React.ComponentRef<typeof SplitHostNativeComponent>;
+type NativeProps = React.ComponentProps<typeof SplitHostNativeComponent>;
 
 // According to the UIKit documentation: https://developer.apple.com/documentation/uikit/uisplitviewcontroller/displaymode-swift.enum
 // Only specific pairs for displayMode - splitBehavior are valid and others may lead to unexpected results.
@@ -39,10 +40,7 @@ const isValidDisplayModeForSplitBehavior = (
   );
 };
 
-/**
- * EXPERIMENTAL API, MIGHT CHANGE W/O ANY NOTICE
- */
-function SplitHost({ ref, ...props }: SplitHostProps) {
+function SplitHost({ ref, onDisplayModeWillChange, ...props }: SplitHostProps) {
   const { preferredDisplayMode, preferredSplitBehavior } = props;
   const nativeRef = React.useRef<NativeRef>(null);
 
@@ -102,22 +100,6 @@ function SplitHost({ ref, ...props }: SplitHostProps) {
     child => child.type === SplitScreen.Inspector,
   );
 
-  // Every column learns its index through context, so that its screens can be routed to the right column natively.
-  let columnIndex = 0;
-  const indexedChildren = children.map(child => {
-    if (React.isValidElement(child) && child.type === SplitScreen.Column) {
-      const index = columnIndex++;
-      return (
-        <SplitColumnIndexContext.Provider
-          key={child.key ?? `column-${index}`}
-          value={index}>
-          {child}
-        </SplitColumnIndexContext.Provider>
-      );
-    }
-    return child;
-  });
-
   return (
     <SplitHostNativeComponent
       ref={nativeRef}
@@ -126,9 +108,12 @@ function SplitHost({ ref, ...props }: SplitHostProps) {
       // This enables us to fully recreate the Split when necessary, ensuring the correct column configuration is always applied.
       key={`columns-${columns.length}-inspectors-${inspectors.length}`}
       {...props}
-      numberOfColumns={columns.length}
+      // The native spec types the display modes as strings, see the TODO there.
+      onDisplayModeWillChange={
+        onDisplayModeWillChange as NativeProps['onDisplayModeWillChange']
+      }
       style={styles.container}>
-      {indexedChildren}
+      {props.children}
     </SplitHostNativeComponent>
   );
 }

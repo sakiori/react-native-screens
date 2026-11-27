@@ -2,10 +2,8 @@ import React from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import StackHostNativeComponent from '../../../fabric/stack/StackHostNativeComponent';
 import type { StackHostProps } from './StackHost.types';
+import SplitColumnMarkerContext from '../../split/SplitColumnMarkerContext';
 
-/**
- * EXPERIMENTAL API, MIGHT CHANGE W/O ANY NOTICE
- */
 function StackHost(props: StackHostProps) {
   const { children, ref, direction, ...restProps } = props;
 
@@ -13,11 +11,19 @@ function StackHost(props: StackHostProps) {
   // stack's native subtree inherits. iOS needs a trait override instead.
   const directionStyle = Platform.OS === 'android' ? { direction } : undefined;
 
+  const headlessModeEnabled =
+    React.useContext(SplitColumnMarkerContext) && Platform.OS === 'ios';
+
   return (
     <StackHostNativeComponent
       ref={ref}
-      style={[styles.container, directionStyle]}
-      {...restProps}>
+      style={[
+        styles.container,
+        directionStyle,
+        headlessModeEnabled && styles.headless,
+      ]}
+      {...restProps}
+      headlessModeEnabled={headlessModeEnabled}>
       {children}
     </StackHostNativeComponent>
   );
@@ -26,6 +32,9 @@ function StackHost(props: StackHostProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  headless: {
+    display: 'contents',
   },
 });
 

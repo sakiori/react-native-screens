@@ -19,14 +19,18 @@ import com.facebook.react.common.annotations.UnstableReactNativeAPI
 import com.facebook.react.modules.core.ReactChoreographer
 import com.facebook.react.uimanager.ThemedReactContext
 import com.facebook.react.uimanager.UIManagerHelper
-import com.swmansion.rnscreens.common.FragmentProviding
-import com.swmansion.rnscreens.helpers.getFabricUIManagerNotNull
+import com.swmansion.rnscreens.core.common.FragmentProviding
+import com.swmansion.rnscreens.core.containers.common.Container
+import com.swmansion.rnscreens.core.containers.common.ContainerItem
+import com.swmansion.rnscreens.core.containers.common.ParentContainerItemRegistry
+import com.swmansion.rnscreens.react.utils.getFabricUIManagerNotNull
 import com.swmansion.rnscreens.legacy.events.ScreenDismissedEvent
 
 @OptIn(UnstableReactNativeAPI::class)
 open class ScreenContainer(
     context: Context?,
-) : ViewGroup(context) {
+) : ViewGroup(context),
+    Container {
     @JvmField
     protected val screenWrappers = ArrayList<ScreenFragmentWrapper>()
 
@@ -48,6 +52,8 @@ open class ScreenContainer(
             }
         }
     private var parentScreenWrapper: ScreenFragmentWrapper? = null
+
+    private val parentContainerRegistry = ParentContainerItemRegistry()
 
     // Applies screen changes when the Fabric mount that made them finishes, before that frame is
     // drawn. Otherwise the commit's other layout changes (a sidebar hiding, a pane resizing) are
@@ -311,6 +317,7 @@ open class ScreenContainer(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        parentContainerRegistry.attach(this)
         isAttached = true
         UIManagerHelper
             .getFabricUIManagerNotNull(context as ThemedReactContext)
@@ -359,6 +366,7 @@ open class ScreenContainer(
 
         parentScreenWrapper?.removeChildScreenContainer(this)
         parentScreenWrapper = null
+        parentContainerRegistry.detach(this)
 
         UIManagerHelper
             .getFabricUIManagerNotNull(context as ThemedReactContext)
@@ -499,4 +507,16 @@ open class ScreenContainer(
     protected open fun notifyContainerUpdate() {
         topScreen?.fragmentWrapper?.onContainerUpdate()
     }
+
+    // region Container
+
+    // Only the currently shown (top) screen is consulted.
+    override fun resolveCurrentContentScrollView(): ViewGroup? = topScreen?.findContentScrollView()
+
+    override fun wantsToPreventStackNativeDismiss(): ContainerItem? = topScreen?.wantsToPreventStackNativeDismiss()
+
+    // Nothing to pop here - the request goes to the shown screen's nested container.
+    override fun requestPopToRoot(): Boolean = topScreen?.resolveNestedContainer()?.requestPopToRoot() == true
+
+    // endregion
 }

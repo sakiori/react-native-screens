@@ -220,6 +220,17 @@ There are also legacy & **deprecated** options available:
 
 Defaults to `[1.0]` literal.
 
+### `sheetBackgroundEffect` (iOS only)
+
+Material rendered by the system behind the sheet's content.
+Works only when `stackPresentation` is set to `formSheet`.
+
+- `automatic` - whatever the system uses for sheets on the current iOS version; on iOS 26 this is Liquid Glass,
+  including its interactive highlight,
+- `color` - a flat fill with the screen's `backgroundColor`, which makes the sheet look opaque.
+
+Defaults to `automatic`. Has no effect on iOS versions below 26.1.
+
 ### `sheetExpandsWhenScrolledToEdge` (iOS only)
 
 Whether the sheet should expand to larger detent when scrolling.
@@ -578,11 +589,15 @@ Allows for customizing font family to be used for back button title on iOS.
 
 Allows for customizing font size to be used for back button title on iOS.
 
+### `backTitleLetterSpacing` (iOS only)
+
+Customize letter spacing in points for the back button title. Maps to the attributed-string kern (`NSKernAttributeName`). Negative and fractional values are supported. The value is added to the spacing after each character, on top of the font's own kerning; `0` turns the font's kerning off. When omitted, the default spacing is used.
+
 ### `backTitleVisible` (iOS only)
 
 Whether the back button title should be visible. Defaults to `true`.
 
-When set to `false` it works as a "kill switch": it enforces `backButtonDisplayMode=minimal` and ignores `backButtonDisplayMode`, `backTitleFontSize`, `backTitleFontFamily`, `disableBackButtonMenu`, and `backTitle` works only for back button menu.
+When set to `false` it works as a "kill switch": it enforces `backButtonDisplayMode=minimal` and ignores `backButtonDisplayMode`, `backTitleFontSize`, `backTitleFontFamily`, `backTitleLetterSpacing`, `disableBackButtonMenu`, and `backTitle` works only for back button menu.
 
 ### `blurEffect` (iOS only)
 
@@ -626,7 +641,7 @@ An array of objects describing native bar button items to display on the left or
 
 `title: string` — Title of the button.
 
-`titleStyle?: { fontFamily?: string; fontSize?: number; fontWeight?: string; color?: ColorValue; }` — Style for the button title.
+`titleStyle?: { fontFamily?: string; fontSize?: number; fontWeight?: string; color?: ColorValue; letterSpacing?: number; }` — Style for the button title. `letterSpacing` is in points and maps to the attributed-string kern; `0` turns the font's kerning off.
 
 `icon?: PlatformIconIOS` — Icon for the item.
 
@@ -791,6 +806,10 @@ Customize the size of the font to be used for the large title.
 
 Customize the weight of the font to be used for the large title.
 
+### `largeTitleLetterSpacing` (iOS only)
+
+Customize letter spacing in points for the large title. Maps to the attributed-string kern (`NSKernAttributeName`). Negative and fractional values are supported. The value is added to the spacing after each character, on top of the font's own kerning; `0` turns the font's kerning off. When omitted, the default spacing is used.
+
 ### `largeTitleHideShadow` (iOS only)
 
 Boolean that allows for disabling drop shadow under navigation header when the edge of any scrollable content reaches the matching edge of the navigation bar.
@@ -814,6 +833,13 @@ Customize the size of the font to be used for the title.
 ### `titleFontWeight`
 
 Customize the weight of the font to be used for the title.
+
+### `titleLetterSpacing`
+
+Customize letter spacing in points for the title. Negative and fractional values are supported. When omitted, the default spacing is used.
+
+- On iOS it maps to the attributed-string kern (`NSKernAttributeName`). The value is added to the spacing after each character, on top of the font's own kerning; `0` turns the font's kerning off.
+- On Android it is converted to ems, like `letterSpacing` on `Text`.
 
 ### `topInsetEnabled` (Android only)
 
@@ -882,44 +908,3 @@ Remember to call [`LifecycleHelper.unregister`](https://github.com/software-mans
 ## Android hardware back button
 
 In order to properly handle the hardware back button on Android, you should implement the navigation logic concerning it. You can see an example of how it is done in `react-navigation` here: <https://github.com/react-navigation/react-navigation/blob/6cba517b74f5fd092db21d5574b558ef2d80897b/packages/native/src/useBackButton.tsx>.
-
-## Search in Stack v5 headers on iOS
-
-The experimental `Stack.HeaderConfig` accepts an existing `SearchBar` element in
-`ios.searchBar`:
-
-```tsx
-import React from 'react';
-import { SearchBar, Stack, type SearchBarCommands } from 'react-native-screens';
-
-function Header() {
-  const searchRef = React.useRef<SearchBarCommands>(null);
-
-  return (
-    <Stack.HeaderConfig
-      title="Results"
-      ios={{
-        searchBar: (
-          <SearchBar
-            ref={searchRef}
-            hideWhenScrolling={false}
-            onChangeText={event => console.log(event.nativeEvent.text)}
-          />
-        ),
-      }}
-    />
-  );
-}
-```
-
-Render the header as a direct child of `Stack.Screen`. Search uses the existing
-`SearchBar` props, events and ref commands, including `focus`, `blur`, `setText`,
-`clearText`, `toggleCancelButton` and `cancelSearch`. Header items and menus do not
-focus search. Removing or replacing the search element dismisses its controller.
-Leaving the screen dismisses active search using UIKit's normal dismissal
-behavior; returning does not activate the keyboard. Changes to search placement and scrolling options also
-apply while the header is mounted.
-
-Wrap scrollable content in `ScrollViewMarker` so UIKit can apply
-`hideWhenScrolling` to the screen's content scroll view. This option is ignored
-on tvOS, Android and web.

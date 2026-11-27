@@ -100,7 +100,7 @@ git intake verify     # optional: the install and checks of .git-intake.toml
 git intake finish     # pushes the update to the merge request
 ```
 
-Conflicts are expected in `ios/modals/form-sheet/` and in the repository line
+Conflicts are expected in `ios/core/modals/sheet/` and in the repository line
 of `scripts/pack-t3.mjs`. Resolve each on its merits, keeping what upstream's
 change intends and what the downstream change guarantees. When upstream fixes a
 defect a downstream change fixes, the update takes upstream's fix and drops the

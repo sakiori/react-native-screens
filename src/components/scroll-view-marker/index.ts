@@ -1,3 +1,7 @@
-export type { ScrollViewMarkerProps } from './ScrollViewMarker.types';
+export type {
+  ScrollViewMarkerProps,
+  ScrollViewMarkerScrollEdgeEffect,
+  ScrollViewMarkerScrollEdgeEffectsIOS,
+} from './ScrollViewMarker.types';
 
 export { ScrollViewMarker } from './ScrollViewMarker';
