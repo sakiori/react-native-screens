@@ -1,46 +1,32 @@
-# Pipelines of sakiori-oss/react-native-screens on GitLab.com. CUSTOM.md describes the project
-# settings they rely on. The fork publishes no releases, so no pipeline tags or publishes anything.
+# Pipelines of sakiori-oss/react-native-screens on GitLab.com, on the shared CI flow of
+# sakiori-oss/ci, whose README describes the components included below. CUSTOM.md describes the
+# project settings they rely on. The fork publishes no releases, so no pipeline tags or publishes
+# anything.
 #
-# - Merge request: the checks named in .git-intake.toml, and ci-scripts. An update that git intake
-#   opens is verified the same way.
-# - Schedule on main: git-intake-sync takes upstream through a merge request.
+# - Merge request: the checks named in .git-intake.toml. An update that git intake opens is
+#   verified the same way.
+# - Schedule on main: git-intake-sync, of the upstream-sync component, takes upstream through a
+#   merge request, pushing as the group's release bot with GITLAB_TOKEN.
 #
 # Upstream's GitHub workflows also build the example apps for iOS, Android, tvOS and Windows and run
-# their end-to-end suites; those need the platforms' SDKs and stay with upstream. Jobs run on one of
-# the group's x86_64 Linux runners: a pipeline that GitLab runs for a protected ref, the schedule's
-# on main, on the one tagged linux, which takes protected refs only, the pipelines of an upstream
-# update, whose merge requests come from git-intake/ branches, on the unprotected one tagged
-# linux-intake, the merge queue's pipelines, which sakiori-merge starts for a head it rebased, on
-# the unprotected one tagged linux-queue, and every other pipeline, the other merge request
-# pipelines among them, on the unprotected one tagged linux-check. Tools are pinned by version and
-# SHA-256 in .gitlab/scripts/install-tools.sh, images by digest.
+# their end-to-end suites; those need the platforms' SDKs and stay with upstream. The pipeline
+# component chooses each pipeline's runner and the job defaults; the flow's version pins its tools
+# and its Rust image, in which git-intake-sync runs. The checks run in NODE_IMAGE, pinned here by
+# digest, with the Yarn release the repository pins, until the flow has a Node image.
 
-workflow:
-  rules:
-    # Merge request pipelines and the default branch's schedule run; no other pipeline does.
-    - if: $CI_PIPELINE_SOURCE != "merge_request_event" && ($CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH || $CI_PIPELINE_SOURCE != "schedule")
-      when: never
-    # GitLab gives a pipeline protected runners exactly when CI_COMMIT_REF_PROTECTED is true. The
-    # protected runner's jobs, git-intake-sync with the bot's token among them, each clone a fresh
-    # working copy.
-    - if: $CI_COMMIT_REF_PROTECTED == "true"
-      variables:
-        LINUX_RUNNER: linux
-        GIT_STRATEGY: clone
-    # An upstream update's pipelines run first, ahead of every other unprotected pipeline.
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /^git-intake\//
-      variables:
-        LINUX_RUNNER: linux-intake
-    # The merge queue's pipeline, of a head the queue rebased and lands on success, runs on slots
-    # no other pipeline takes, so a landing never waits behind other merge requests' checks.
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $GITLAB_USER_LOGIN == "sakiori-merge"
-      variables:
-        LINUX_RUNNER: linux-queue
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH
-      variables:
-        LINUX_RUNNER: linux-check
-  auto_cancel:
-    on_new_commit: interruptible
+include:
+  - component: gitlab.com/sakiori-oss/ci/pipeline@0.1.0
+    inputs:
+      image: $NODE_IMAGE
+      skip:
+        # Merge request pipelines and the default branch's schedule run; no other pipeline does.
+        - if: $CI_PIPELINE_SOURCE != "merge_request_event" && ($CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH || $CI_PIPELINE_SOURCE != "schedule")
+          when: never
+  - component: gitlab.com/sakiori-oss/ci/upstream-sync@0.1.0
+    inputs:
+      stage: check
+      rules:
+        - if: $CI_PIPELINE_SOURCE == "schedule" && $CI_PROJECT_PATH == "sakiori-oss/react-native-screens"
 
 stages:
   - check
@@ -54,27 +40,6 @@ variables:
   YARN_ENABLE_GLOBAL_CACHE: "false"
   YARN_CACHE_FOLDER: $CI_PROJECT_DIR/.ci-cache/yarn
   YARN_ENABLE_PROGRESS_BARS: "false"
-  TOOLS: $CI_PROJECT_DIR/.ci-cache/tools
-  # The git-intake release the schedule installs, with its x86_64-unknown-linux-musl archive's
-  # SHA-256.
-  GIT_INTAKE_VERSION: "0.5.3"
-  GIT_INTAKE_SHA256_X86_64_LINUX: c9cbd2c32e2651454648f163f438865351a28fe395aab773b380d47bc204f90d
-
-default:
-  image: $NODE_IMAGE
-  tags:
-    - $LINUX_RUNNER
-  interruptible: true
-  retry:
-    max: 1
-    when:
-      - runner_system_failure
-      - runner_external_dependency_failure
-      - runner_interrupted
-      - stuck_pending_with_matching_runners
-      - stuck_pending_no_matching_runners
-      - no_updates_running
-      - no_updates_canceling
 
 # The runner's clone may lack .git/info, and its owner may differ from the job's user.
 .ignore-ci-cache:
@@ -132,56 +97,3 @@ pack:
         *"\"commit\": \"$CI_COMMIT_SHA\""*) echo "$record" ;;
         *) printf 't3-fork.json does not name %s:\n%s\n' "$CI_COMMIT_SHA" "$record" >&2; exit 1 ;;
       esac
-
-# The pipeline's scripts: executable in git and shellcheck clean.
-ci-scripts:
-  extends: .check
-  before_script: []
-  cache: []
-  script:
-    - |
-      plain=$(git ls-files -s -- '.gitlab/scripts/*.sh' | grep -v '^100755 ' || true)
-      [ -z "$plain" ] || { printf 'not executable in git (git update-index --chmod=+x):\n%s\n' "$plain" >&2; exit 1; }
-    - .gitlab/scripts/install-tools.sh "$TOOLS" shellcheck
-    - '"$TOOLS/bin/shellcheck" .gitlab/scripts/*.sh'
-
-# The schedule's job pushes and opens merge requests with GITLAB_TOKEN, the token of the group's
-# release bot, whose pushes start pipelines. The variable is scoped to the git-intake
-# environment, which only this job names.
-git-intake-sync:
-  stage: check
-  needs: []
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "schedule" && $CI_PROJECT_PATH == "sakiori-oss/react-native-screens"
-  interruptible: false
-  resource_group: git-intake-sync
-  environment:
-    name: git-intake
-    action: prepare
-  variables:
-    GIT_DEPTH: "0"
-  before_script:
-    - '[ -n "${GITLAB_TOKEN:-}" ] || { echo "GITLAB_TOKEN is not set; CUSTOM.md, Project settings, describes it" >&2; exit 1; }'
-    - !reference [.ignore-ci-cache, script]
-    - .gitlab/scripts/install-tools.sh "$TOOLS" git-intake
-    - export PATH="$TOOLS/bin:$PATH"
-    - git config user.name Sakiori
-    - git config user.email oss@sakiori.app
-    - git remote set-url origin "$CI_PROJECT_URL.git"
-    # The runner's own git configuration, included from the clone's and from the
-    # global one, carries the job token: a rewrite of the server's URLs into ones
-    # with the token, and a credential helper. The job drops both and answers
-    # with GITLAB_TOKEN alone, to this server alone.
-    - export GIT_CONFIG_GLOBAL="$(mktemp)"
-    - git config --local --unset-all include.path || true
-    - git config --unset-all credential.helper || true
-    - git config --add "credential.$CI_SERVER_URL.helper" ''
-    - git config --add "credential.$CI_SERVER_URL.helper" '!f() { echo username=oauth2; echo "password=$GITLAB_TOKEN"; }; f'
-    - |
-      case "$(git remote get-url --push origin)" in
-        *@*) echo "git rewrites the push URL to carry credentials; it must reach the server without them" >&2; exit 1 ;;
-      esac
-      answer=$(printf 'url=%s\n\n' "$CI_PROJECT_URL.git" | GIT_TERMINAL_PROMPT=0 git credential fill | sed -n 's/^password=//p')
-      [ "$answer" = "$GITLAB_TOKEN" ] || { echo "git answers the server with a credential other than GITLAB_TOKEN" >&2; exit 1; }
-  script:
-    - git intake sync

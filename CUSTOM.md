@@ -118,6 +118,17 @@ T3 Code's packaging names, or the packaging script, change `.git-intake.toml`
 and `.gitlab-ci.yml`, with `NODE_IMAGE`, in the same update. Upstream's
 `.github/` stays as upstream has it; it does not run on GitLab.
 
+The pipeline is built from the components of the shared CI flow,
+[sakiori-oss/ci](https://gitlab.com/sakiori-oss/ci), pinned to one version in
+every `include` line of `.gitlab-ci.yml`; its README says what each component
+does and what it relies on. That version pins the flow's tools and its Rust
+image, in which `git-intake-sync` runs. The flow has no Node image yet, so the
+checks run in `NODE_IMAGE`, pinned by digest in `.gitlab-ci.yml`, with the Yarn
+release `.yarn/releases` and `packageManager` in `package.json` pin. The
+group's Renovate bot raises the flow's version, all lines together, and moves
+nothing else (`renovate.json5`): upstream's dependencies arrive with upstream
+updates.
+
 ## Project settings
 
 - Merge method _Fast-forward merge_; _Squash commits when merging_
@@ -129,29 +140,32 @@ and `.gitlab-ci.yml`, with `NODE_IMAGE`, in the same update. Upstream's
   matches `git-intake/update`, and merge request pipelines get no protected
   variables or runners.
 - Pipeline variables allowed to no one, and no project or group CI/CD variable
-  named `LINUX_RUNNER` or `GIT_STRATEGY`: the workflow rules of `.gitlab-ci.yml`
-  set both to choose a pipeline's runner and its fresh clone, and a variable of
-  that name would override them.
+  named `LINUX_RUNNER`, `GIT_STRATEGY` or `RUST_IMAGE`: the flow's `pipeline`
+  component sets them to choose a pipeline's runner, its fresh clone and the
+  image of `git-intake-sync`, and a variable of that name would override them.
 - `GITLAB_TOKEN`: the group release bot's personal access token (`api`,
   `write_repository`), protected, masked and hidden, environment `git-intake`.
   Replace it before it expires.
 - One daily pipeline schedule on `main`, owned by the release bot.
+- `sakiori-oss-renovate-bot`, the group's Renovate bot, a Developer of the
+  project.
 
 ## Runners
 
 Jobs run on one of the group's unprivileged Linux runners, chosen by the
-workflow rules of `.gitlab-ci.yml` from `CI_COMMIT_REF_PROTECTED`, the predicate
-by which GitLab gives a pipeline protected runners, so a protected pipeline
-never falls back to an unprotected one. The schedule's pipeline on `main` runs
-on `linux`, which takes jobs of protected refs only, and each of its jobs clones
-a fresh working copy, since `git-intake-sync` holds the bot's token there. The
-update's merge request pipelines, from `git-intake/update` with upstream's code,
-run on `linux-intake`, ahead of every other unprotected pipeline. The merge
-queue's pipelines, which `sakiori-merge` starts for a head it rebased, run on
-`linux-queue`, on slots no other pipeline takes. Every other pipeline runs on
-`linux-check`. The three are unprotected and hold no credentials. A merge
-request pipeline gets the protected runner only between two protected branches,
-and `main` is the only one. A merge request from a fork outside the group finds
-no runner; a Maintainer runs its pipeline here.
+workflow rules of the flow's `pipeline` component from
+`CI_COMMIT_REF_PROTECTED`, the predicate by which GitLab gives a pipeline
+protected runners, so a protected pipeline never falls back to an unprotected
+one. The schedule's pipeline on `main` runs on `linux`, which takes jobs of
+protected refs only, and each of its jobs clones a fresh working copy, since
+`git-intake-sync` holds the bot's token there. The update's merge request
+pipelines, from `git-intake/update` with upstream's code, run on `linux-intake`,
+ahead of every other unprotected pipeline. The merge queue's pipelines, which
+`sakiori-merge` starts for a head it rebased, run on `linux-queue`, on slots no
+other pipeline takes. Every other pipeline runs on `linux-check`. The three are
+unprotected and hold no credentials. A merge request pipeline gets the protected
+runner only between two protected branches, and `main` is the only one. A merge
+request from a fork outside the group finds no runner; a Maintainer runs its
+pipeline here.
 
 The repository is MIT-licensed; keep upstream's `LICENSE` unchanged.
