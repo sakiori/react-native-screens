@@ -13,7 +13,7 @@
   semanticCommitScope: null,
   packageRules: [
     {
-      // The Node image the checks run in follows upstream's packaging, until the flow has one.
+      // The images that .gitlab-ci.yml names itself stay where the project put them.
       matchManagers: ["gitlabci"],
       enabled: false,
     },

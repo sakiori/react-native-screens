@@ -32,7 +32,7 @@ keeps upstream's `5.0.0-t3.N` version, which changes only with upstream
 updates, so the file name carries the source commit instead:
 
 1. Check out the commit of `main` to package, with nothing uncommitted.
-2. With Node 24 and the repository's pinned Yarn, run
+2. With Node 26 and the repository's pinned Yarn, run
    `yarn pack:t3 <output directory>`. It installs the locked dependencies,
    builds the JavaScript and declarations, writes `t3-fork.json` with this
    repository, the source commit, the upstream base in `t3Fork.upstreamCommit`
@@ -113,21 +113,23 @@ followed one does not contain, change `branch` in `.git-intake.toml` on its own
 merge request; `git intake branches` lists the upstream's branches.
 
 The checks run the JavaScript steps of upstream's `.github/workflows/lint.yml`
-and the tarball build. When an update changes those steps, the Node version
-T3 Code's packaging names, or the packaging script, change `.git-intake.toml`
-and `.gitlab-ci.yml`, with `NODE_IMAGE`, in the same update. Upstream's
-`.github/` stays as upstream has it; it does not run on GitLab.
+and the tarball build. When an update changes those steps or the packaging
+script, change `.git-intake.toml` and `.gitlab-ci.yml` in the same update.
+Upstream's `.github/` stays as upstream has it; it does not run on GitLab.
 
 The pipeline is built from the components of the shared CI flow,
 [sakiori-oss/ci](https://gitlab.com/sakiori-oss/ci), pinned to one version in
 every `include` line of `.gitlab-ci.yml`; its README says what each component
-does and what it relies on. That version pins the flow's tools and its Rust
-image, in which `git-intake-sync` runs. The flow has no Node image yet, so the
-checks run in `NODE_IMAGE`, pinned by digest in `.gitlab-ci.yml`, with the Yarn
-release `.yarn/releases` and `packageManager` in `package.json` pin. The
-group's Renovate bot raises the flow's version, all lines together, and moves
-nothing else (`renovate.json5`): upstream's dependencies arrive with upstream
-updates.
+does and what it relies on. That version pins the flow's tools and its images:
+the checks run in its Node.js image, `git-intake-sync` in its Rust image. The
+Node.js release is the one the flow's `mise.toml` names at that version (26 at
+`0.3.0`), not upstream's: `.nvmrc` and the `node-version` of upstream's GitHub
+workflows are read by nothing on GitLab. The Node.js image carries no Yarn, so
+the checks run the release `.yarn/releases` holds and `yarnPath` in
+`.yarnrc.yml` names; `packageManager` in `package.json` names the same release.
+The group's Renovate bot raises the flow's version, all lines together, and
+moves nothing else (`renovate.json5`): upstream's dependencies arrive with
+upstream updates.
 
 ## Project settings
 

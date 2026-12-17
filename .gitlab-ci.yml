@@ -9,20 +9,20 @@
 #   merge request, pushing as the group's release bot with GITLAB_TOKEN.
 #
 # Upstream's GitHub workflows also build the example apps for iOS, Android, tvOS and Windows and run
-# their end-to-end suites; those need the platforms' SDKs and stay with upstream. The pipeline
-# component chooses each pipeline's runner and the job defaults; the flow's version pins its tools
-# and its Rust image, in which git-intake-sync runs. The checks run in NODE_IMAGE, pinned here by
-# digest, with the Yarn release the repository pins, until the flow has a Node image.
+# their end-to-end suites; those need the platforms' SDKs and stay with upstream. The flow's version
+# chooses each pipeline's runner, the job defaults and the images: the checks run in its Node.js
+# image, git-intake-sync in its Rust image. The Node.js image carries no Yarn, so the checks run the
+# Yarn release that upstream commits under .yarn/releases and names in .yarnrc.yml.
 
 include:
-  - component: gitlab.com/sakiori-oss/ci/pipeline@0.1.0
+  - component: gitlab.com/sakiori-oss/ci/pipeline@0.3.0
     inputs:
       image: $NODE_IMAGE
       skip:
         # Merge request pipelines and the default branch's schedule run; no other pipeline does.
         - if: $CI_PIPELINE_SOURCE != "merge_request_event" && ($CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH || $CI_PIPELINE_SOURCE != "schedule")
           when: never
-  - component: gitlab.com/sakiori-oss/ci/upstream-sync@0.1.0
+  - component: gitlab.com/sakiori-oss/ci/upstream-sync@0.3.0
     inputs:
       stage: check
       rules:
@@ -33,8 +33,6 @@ stages:
 
 variables:
   GIT_DEPTH: "1"
-  # Node 24, which upstream's T3 packaging names.
-  NODE_IMAGE: node:24.22.2-trixie@sha256:5c6e2e57d7dd6652ce6f087ba0328312059d7c77f93baa8751865dbf103f1acb
   # Yarn's cache inside the project, where the job cache can keep it; excluded from git status,
   # which the packaging script requires clean.
   YARN_ENABLE_GLOBAL_CACHE: "false"
@@ -47,6 +45,15 @@ variables:
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
     - exclude=$(git rev-parse --git-path info/exclude) && mkdir -p "$(dirname "$exclude")" && echo /.ci-cache/ >> "$exclude"
 
+# `yarn` runs the release .yarnrc.yml names, as the flow's README shows for a fork on Yarn. The
+# directory is emptied first, so nothing an earlier job left there runs as `yarn`.
+.yarn:
+  script:
+    - rm -rf "$CI_BUILDS_DIR/yarn-bin" && mkdir "$CI_BUILDS_DIR/yarn-bin"
+    - |
+      printf '#!/bin/sh\nexec node "%s" "$@"\n' "$CI_PROJECT_DIR/$(sed -n 's/^yarnPath: *//p' .yarnrc.yml)" > "$CI_BUILDS_DIR/yarn-bin/yarn"
+    - chmod +x "$CI_BUILDS_DIR/yarn-bin/yarn" && export PATH="$CI_BUILDS_DIR/yarn-bin:$PATH"
+
 .check:
   stage: check
   needs: []
@@ -54,7 +61,8 @@ variables:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   before_script:
     - !reference [.ignore-ci-cache, script]
-    - node --version
+    - !reference [.yarn, script]
+    - node --version && yarn --version
     - yarn install --immutable --mode=skip-build
   cache:
     key:
