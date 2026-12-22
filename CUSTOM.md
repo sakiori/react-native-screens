@@ -128,8 +128,8 @@ workflows are read by nothing on GitLab. The Node.js image carries no Yarn, so
 the checks run the release `.yarn/releases` holds and `yarnPath` in
 `.yarnrc.yml` names; `packageManager` in `package.json` names the same release.
 The group's Renovate bot raises the flow's version, all lines together, and
-moves nothing else (`renovate.json5`): upstream's dependencies arrive with
-upstream updates.
+moves nothing else, by the rules of the project that runs it: upstream's
+dependencies arrive with upstream updates.
 
 ## Project settings
 
