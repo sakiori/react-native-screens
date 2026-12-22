@@ -112,10 +112,18 @@ release. When T3 Code tags the releases its app installs on a branch the
 followed one does not contain, change `branch` in `.git-intake.toml` on its own
 merge request; `git intake branches` lists the upstream's branches.
 
-The checks run the JavaScript steps of upstream's `.github/workflows/lint.yml`
-and the tarball build. When an update changes those steps or the packaging
-script, change `.git-intake.toml` and `.gitlab-ci.yml` in the same update.
-Upstream's `.github/` stays as upstream has it; it does not run on GitLab.
+The checks run the JavaScript steps of upstream's `.github/workflows/lint.yml`,
+the tarball build and two checks of upstream's `package.json` that no workflow
+of upstream's runs: `check-agent-config`, and Prettier as `format-js` runs it.
+Prettier looks only at the files that differ from the upstream commit the fork
+stands on, the `Intake-Target` of the newest sync merge
+(`.gitlab/scripts/check-format-js.sh`): some of upstream's own files fail it, and
+they stay as they came, while one the fork changed has to pass whole. When an
+update changes those steps or the packaging script, change `.git-intake.toml` and
+`.gitlab-ci.yml` in the same update. An update whose pipeline fails does not land
+until someone pushes a fix to `git-intake/update`, or a change that leaves the
+check out and says why. Upstream's `.github/` stays as upstream has it; it does
+not run on GitLab.
 
 The pipeline is built from the components of the shared CI flow,
 [sakiori-oss/ci](https://gitlab.com/sakiori-oss/ci), pinned to one version in
@@ -130,6 +138,14 @@ the checks run the release `.yarn/releases` holds and `yarnPath` in
 The group's Renovate bot raises the flow's version, all lines together, and
 moves nothing else, by the rules of the project that runs it: upstream's
 dependencies arrive with upstream updates.
+
+Jest (`yarn test:unit`) does not run. The library has no tests, upstream's or
+the fork's: the only suite Jest finds from the root is the tvOS example's
+`TVOSExample/__tests__/App.test.tsx`. It fails to load in upstream's repository
+too, with the example's own configuration and dependencies installed as well,
+since nothing resolves `react-native-screens` from `apps/`. A job would check
+nothing. The merge request or update that brings the first test of the library
+adds the job.
 
 ## Project settings
 
